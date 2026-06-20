@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>חיפוש ספרים בספריות ישראל</title>
+  <meta name="description" content="ממשק מהיר ונוח לחיפוש ספרים בקטלוגים, ספריות דיגיטליות וחנויות ספרים בישראל.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.47.0/iconfont/tabler-icons.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;700&display=swap');
+
+    :root {
+      --paper: #f6f1e7;
+      --paper-raised: #fffdf8;
+      --paper-muted: #efe7d8;
+      --ink: #2b2620;
+      --ink-soft: #6b6256;
+      --ink-faint: #9f9483;
+      --rule: #d9cfbc;
+      --rule-strong: #b8a88a;
+      --brass: #8a6a3c;
+      --brass-deep: #5e4525;
+      --shadow: 0 12px 30px rgba(76, 59, 36, 0.08);
+      --focus: 0 0 0 3px rgba(138, 106, 60, 0.18);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --transition: 180ms ease;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,0.6), transparent 30%),
+        linear-gradient(180deg, #f8f3ea 0%, var(--paper) 100%);
+      color: var(--ink);
+      font-family: 'Heebo', sans-serif;
+      direction: rtl;
+    }
+
+    a { color: inherit; }
+
+    .wrap {
+      width: min(100%, 960px);
+      margin: 0 auto;
+      padding: 40px 20px 72px;
+    }
+
+    .masthead {
+      text-align: center;
+      margin-bottom: 28px;
+      padding: 24px 10px 0;
+    }
+
+    .kicker {
+      margin: 0 0 10px;
+      color: var(--brass-deep);
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 12px auto 0;
+      max-width: 680px;
+      color: var(--ink-soft);
+      font-size: 1rem;
+      line-height: 1.8;
+    }
+
+    .rule {
+      width: 76px;
+      height: 3px;
+      margin: 22px auto 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--brass), var(--brass-deep));
+    }
+
+    .panel {
+      background: rgba(255, 253, 248, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(184, 168, 138, 0.55);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .search-panel {
+      padding: 22px;
+      margin-bottom: 22px;
+    }
+
+    .search-grid {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap i {
+      position: absolute;
+      top: 50%;
+      right: 14px;
+      transform: translateY(-50%);
+      color: var(--ink-faint);
+      font-size: 18px;
+      pointer-events: none;
+    }
+
+    #searchInput {
+      width: 100%;
+      min-height: 52px;
+      padding: 12px 16px 12px 44px;
+      border: 1px solid var(--rule-strong);
+      border-radius: 14px;
+      background: #fff;
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.02rem;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+    }
+
+    #searchInput::placeholder { color: var(--ink-faint); }
+    #searchInput:focus {
+      border-color: var(--brass);
+      box-shadow: var(--focus);
+      transform: translateY(-1px);
+    }
+
+    .btn {
+      min-height: 52px;
+      border: none;
+      border-radius: 14px;
+      padding: 0 18px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--transition), box-shadow var(--transition), background var(--transition), color var(--transition), border-color var(--transition);
+      white-space: nowrap;
+    }
+
+    .btn:focus-visible,
+    .chip:focus-visible,
+    .catalog-card:focus-visible,
+    .muni-chip:focus-visible,
+    #searchInput:focus-visible {
+      outline: none;
+      box-shadow: var(--focus);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #6d5230, var(--brass-deep));
+      color: #fbf6ea;
+      box-shadow: 0 8px 18px rgba(94, 69, 37, 0.18);
+    }
+
+    .btn-primary:hover { transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--ink-soft);
+      border: 1px solid var(--rule);
+    }
+
+    .btn-secondary:hover {
+      background: var(--paper-muted);
+      color: var(--ink);
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-top: 14px;
+    }
+
+    .lang-hint,
+    .search-tip {
+      margin: 0;
+      color: var(--ink-faint);
+      font-size: 0.9rem;
+    }
+
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .quick-btn {
+      border: 1px solid var(--rule);
+      background: var(--paper-raised);
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font: inherit;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
+    }
+
+    .quick-btn:hover {
+      background: var(--paper-muted);
+      border-color: var(--rule-strong);
+      color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    .results-shell {
+      display: none;
+      gap: 18px;
+    }
+
+    .results-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .term-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .term-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(255, 253, 248, 0.82);
+      border: 1px solid rgba(184, 168, 138, 0.55);
+      border-radius: 999px;
+      color: var(--ink-soft);
+      font-size: 0.94rem;
+    }
+
+    .term-badge strong { color: var(--ink); }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--rule);
+      background: var(--paper-raised);
+      color: var(--ink-soft);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition), border-color var(--transition), transform var(--transition);
+    }
+
+    .chip:hover { transform: translateY(-1px); }
+
+    .chip.active {
+      background: var(--brass-deep);
+      border-color: var(--brass-deep);
+      color: #fbf6ea;
+    }
+
+    .results-meta {
+      color: var(--ink-soft);
+      font-size: 0.93rem;
+      margin-bottom: 14px;
+    }
+
+    .cards {
+      display: grid;
+      gap: 12px;
+    }
+
+    .catalog-card {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 16px;
+      text-decoration: none;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--rule);
+      background: var(--paper-raised);
+      box-shadow: 0 8px 22px rgba(76, 59, 36, 0.05);
+      transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .catalog-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--brass);
+      box-shadow: 0 12px 28px rgba(76, 59, 36, 0.1);
+    }
+
+    .catalog-index {
+      width: 38px;
+      height: 38px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid var(--rule-strong);
+      color: var(--brass);
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 0.98rem;
+      background: linear-gradient(180deg, #fffefb, #f5ecdf);
+    }
+
+    .catalog-text { min-width: 0; }
+
+    .catalog-topline {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .catalog-name {
+      margin: 0;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.2rem;
+      line-height: 1.35;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 9px;
+      font-size: 0.8rem;
+      background: #f1e8d8;
+      color: var(--brass-deep);
+      border: 1px solid rgba(138, 106, 60, 0.16);
+    }
+
+    .catalog-scope {
+      margin: 0;
+      color: var(--ink-soft);
+      line-height: 1.65;
+      font-size: 0.95rem;
+    }
+
+    .catalog-go {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--brass-deep);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .empty-state,
+    .municipal-section {
+      margin-top: 22px;
+      padding: 22px;
+    }
+
+    .empty-state {
+      text-align: center;
+      border: 1px dashed var(--rule-strong);
+      border-radius: var(--radius);
+      color: var(--ink-faint);
+      background: rgba(255, 253, 248, 0.7);
+    }
+
+    .empty-state i {
+      display: block;
+      font-size: 34px;
+      margin-bottom: 12px;
+      color: var(--brass);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.4rem;
+      color: var(--ink);
+    }
+
+    .empty-state p {
+      margin: 0;
+      line-height: 1.7;
+      font-size: 0.97rem;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-family: 'Frank Ruhl Libre', serif;
+      font-size: 1.35rem;
+    }
+
+    .section-title i { color: var(--brass); }
+
+    .section-subtitle {
+      margin: 0 0 18px;
+      color: var(--ink-soft);
+      line-height: 1.7;
+      font-size: 0.96rem;
+    }
+
+    .muni-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .muni-chip {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 14px;
+      text-decoration: none;
+      border-radius: 14px;
+      border: 1px solid var(--rule);
+      background: linear-gradient(180deg, #fffefb, #fbf7ef);
+      transition: transform var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    .muni-chip:hover {
+      transform: translateY(-2px);
+      border-color: var(--brass);
+      box-shadow: 0 10px 22px rgba(76, 59, 36, 0.08);
+    }
+
+    .muni-name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .muni-name i { color: var(--brass); }
+
+    .muni-scope {
+      color: var(--ink-faint);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .footnote {
+      margin-top: 14px;
+      color: var(--ink-faint);
+      font-size: 0.88rem;
+      line-height: 1.7;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .search-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .catalog-card {
+        grid-template-columns: auto 1fr;
+      }
+
+      .catalog-go {
+        grid-column: 2 / 3;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .wrap { padding-inline: 14px; }
+      .search-panel,
+      .empty-state,
+      .municipal-section { padding: 18px; }
+      .muni-grid { grid-template-columns: 1fr; }
+      .results-toolbar { align-items: stretch; }
+      .term-box { align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="masthead">
+      <p class="kicker">Israeli library finder</p>
+      <h1>איפה הספר נמצא?</h1>
+      <p class="subtitle">חיפוש נוח ומהיר בקטלוגים אקדמיים, בספריות דיגיטליות ובאתרי ספרים בישראל — עם קישורים ישירים לחיפוש החי בכל מקור.</p>
+      <div class="rule" aria-hidden="true"></div>
+    </header>
+
+    <section class="panel search-panel" aria-labelledby="searchHeading">
+      <h2 id="searchHeading" class="sr-only">טופס חיפוש</h2>
+      <form id="searchForm" novalidate>
+        <label class="sr-only" for="searchInput">שם הספר או שם המחבר</label>
+        <div class="search-grid">
+          <div class="input-wrap">
+            <i class="ti ti-search" aria-hidden="true"></i>
+            <input type="text" id="searchInput" placeholder="שם הספר או שם המחבר..." dir="auto" autocomplete="off">
+          </div>
+          <button type="submit" id="searchBtn" class="btn btn-primary">חיפוש</button>
+          <button type="button" id="clearBtn" class="btn btn-secondary">ניקוי</button>
+        </div>
+      </form>
+
+      <div class="meta-row">
+        <p class="lang-hint">עברית · русский · English</p>
+        <p class="search-tip">טיפ: אפשר לחפש לפי שם ספר, מחבר או צירוף מילים מתוך הכותר.</p>
+      </div>
+
+      <div class="quick-row" aria-label="חיפושים מהירים">
+        <button type="button" class="quick-btn" data-term="עמוס עוז">עמוס עוז</button>
+        <button type="button" class="quick-btn" data-term="דויד גרוסמן">דויד גרוסמן</button>
+        <button type="button" class="quick-btn" data-term="תולדות היהודים">תולדות היהודים</button>
+        <button type="button" class="quick-btn" data-term="ספרי ילדים בעברית">ספרי ילדים בעברית</button>
+      </div>
+    </section>
+
+    <section id="resultsWrap" class="results-shell" aria-live="polite">
+      <div class="results-toolbar">
+        <div class="term-box">
+          <div class="term-badge"><i class="ti ti-book-2" aria-hidden="true"></i><span>תוצאות עבור <strong id="termLabel"></strong></span></div>
+          <button type="button" id="copyLinkBtn" class="btn btn-secondary">העתקת קישור לחיפוש</button>
+        </div>
+
+        <div class="filter-row" id="filterRow" aria-label="סינון סוגי מקורות">
+          <button type="button" class="chip active" data-filter="all">הכול</button>
+          <button type="button" class="chip" data-filter="academic">אקדמי</button>
+          <button type="button" class="chip" data-filter="digital">דיגיטלי</button>
+          <button type="button" class="chip" data-filter="store">חנויות</button>
+          <button type="button" class="chip" data-filter="general">כללי</button>
+        </div>
+      </div>
+
+      <div id="resultsMeta" class="results-meta"></div>
+      <div id="resultsBody" class="cards"></div>
+      <p class="footnote">כל קישור פותח חיפוש חי באתר המקור. זמינות, השאלה ומיקום מדויק מוצגים באתר היעד ולא נמשכים אל תוך הדף הזה.</p>
+    </section>
+
+    <section class="empty-state" id="emptyState">
+      <i class="ti ti-books" aria-hidden="true"></i>
+      <h2>הקלידו שם ספר או מחבר כדי להתחיל</h2>
+      <p>הדף ירכז עבורכם קישורי חיפוש מהירים בספריות ובשירותים מרכזיים בישראל, בלי לעבור אתר־אתר באופן ידני.</p>
+    </section>
+
+    <section class="panel municipal-section" aria-labelledby="muniHeading">
+      <h2 class="section-title" id="muniHeading"><i class="ti ti-building-community" aria-hidden="true"></i>רשתות ספריות עירוניות</h2>
+      <p class="section-subtitle">בחלק מן הרשתות אין קישור חיפוש ישיר שניתן לבנות מראש. לחצו כדי לעבור לאתר הקטלוג ולבצע חיפוש מקומי.</p>
+      <div class="muni-grid" id="muniGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    const municipalLibraries = [
+      {
+        name: 'ספריות תל אביב-יפו',
+        scope: 'קטלוג פרימו, רשת הספריות העירונית',
+        url: 'https://tlv-libraries.primo.exlibrisgroup.com/'
+      },
+      {
+        name: 'ספריות חיפה',
+        scope: 'רשת הספריות העירונית',
+        url: 'https://haifa.libraries.co.il/'
+      },
+      {
+        name: 'ספריות ירושלים',
+        scope: 'מרכז המידע, רשת הספריות העירונית',
+        url: 'https://www.infocenters.co.il/jer_central/'
+      },
+      {
+        name: 'ספריות באר שבע',
+        scope: 'רשת הספריות העירונית',
+        url: 'https://beer-sheva.libraries.co.il/'
+      }
+    ];
+
+    const catalogs = [
+      {
+        name: 'ULI — הקטלוג המאוחד',
+        scope: 'כלל הספריות האקדמיות והמחקריות בישראל',
+        category: 'academic',
+        categoryLabel: 'אקדמי',
+        build: (q) => `https://primo.nli.org.il/primo-explore/search?query=any,contains,${encodeURIComponent(q)}&tab=default_tab&search_scope=default_scope&vid=NLI&lang=iw_IL&offset=0`
+      },
+      {
+        name: 'הספרייה הלאומית',
+        scope: 'הקטלוג העצמי של הספרייה הלאומית',
+        category: 'academic',
+        categoryLabel: 'אקדמי',
+        build: (q) => `https://www.nli.org.il/he/search?query=${encodeURIComponent(q)}`
+      },
+      {
+        name: 'כותר — ספריית עיון',
+        scope: 'ספרייה דיגיטלית עברית של ספרי עיון',
+        category: 'digital',
+        categoryLabel: 'דיגיטלי',
+        build: (q) => `https://kotar.cet.ac.il/KotarApp/Search.aspx?sSearchText=${encodeURIComponent(q)}&sSearchType=All`
+      },
+      {
+        name: 'אונליין תל אביב',
+        scope: 'ספרים דיגיטליים וקוליים, ספריית תל אביב',
+        category: 'digital',
+        categoryLabel: 'דיגיטלי',
+        build: (q) => `https://telaviv.overdrive.com/search?query=${encodeURIComponent(q)}`
+      },
+      {
+        name: 'e-vrit.co.il',
+        scope: 'חנות ספרים דיגיטליים וקוליים בעברית',
+        category: 'store',
+        categoryLabel: 'חנות',
+        build: (q) => `https://www.google.com/search?q=${encodeURIComponent('site:e-vrit.co.il ' + q)}`
+      },
+      {
+        name: 'Google Books',
+        scope: 'זמינות כללית, מהדורות ותצוגה מקדימה',
+        category: 'general',
+        categoryLabel: 'כללי',
+        build: (q) => `https://www.google.com/search?tbm=bks&q=${encodeURIComponent(q)}`
+      }
+    ];
+
+    const searchForm = document.getElementById('searchForm');
+    const input = document.getElementById('searchInput');
+    const clearBtn = document.getElementById('clearBtn');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const resultsWrap = document.getElementById('resultsWrap');
+    const emptyState = document.getElementById('emptyState');
+    const resultsBody = document.getElementById('resultsBody');
+    const resultsMeta = document.getElementById('resultsMeta');
+    const termLabel = document.getElementById('termLabel');
+    const filterRow = document.getElementById('filterRow');
+    const muniGrid = document.getElementById('muniGrid');
+
+    let currentTerm = '';
+    let currentFilter = 'all';
+
+    function createEl(tag, className, text) {
+      const el = document.createElement(tag);
+      if (className) el.className = className;
+      if (typeof text === 'string') el.textContent = text;
+      return el;
+    }
+
+    function renderMunicipalLibraries() {
+      municipalLibraries.forEach((lib) => {
+        const chip = document.createElement('a');
+        chip.href = lib.url;
+        chip.target = '_blank';
+        chip.rel = 'noopener noreferrer';
+        chip.className = 'muni-chip';
+
+        const name = createEl('span', 'muni-name');
+        name.append(document.createTextNode(lib.name));
+        const icon = createEl('i', 'ti ti-external-link');
+        icon.setAttribute('aria-hidden', 'true');
+        name.appendChild(icon);
+
+        const scope = createEl('span', 'muni-scope', lib.scope);
+
+        chip.append(name, scope);
+        muniGrid.appendChild(chip);
+      });
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      [...filterRow.querySelectorAll('.chip')].forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.filter === filter);
+      });
+      if (currentTerm) renderResults();
+    }
+
+    function getFilteredCatalogs() {
+      return catalogs.filter((cat) => currentFilter === 'all' || cat.category === currentFilter);
+    }
+
+    function updateHistory() {
+      const url = new URL(window.location.href);
+      if (currentTerm) {
+        url.searchParams.set('q', currentTerm);
+      } else {
+        url.searchParams.delete('q');
+      }
+
+      if (currentFilter !== 'all') {
+        url.searchParams.set('filter', currentFilter);
+      } else {
+        url.searchParams.delete('filter');
+      }
+
+      history.replaceState({}, '', url);
+    }
+
+    function renderResults() {
+      const filtered = getFilteredCatalogs();
+      termLabel.textContent = currentTerm;
+      resultsBody.innerHTML = '';
+
+      filtered.forEach((cat, index) => {
+        const card = document.createElement('a');
+        card.href = cat.build(currentTerm);
+        card.target = '_blank';
+        card.rel = 'noopener noreferrer';
+        card.className = 'catalog-card';
+
+        const order = createEl('span', 'catalog-index', String(index + 1));
+
+        const textWrap = createEl('span', 'catalog-text');
+        const topline = createEl('span', 'catalog-topline');
+        const title = createEl('p', 'catalog-name', cat.name);
+        const tag = createEl('span', 'tag', cat.categoryLabel);
+        const scope = createEl('p', 'catalog-scope', cat.scope);
+        topline.append(title, tag);
+        textWrap.append(topline, scope);
+
+        const action = createEl('span', 'catalog-go');
+        action.append(document.createTextNode('פתיחת החיפוש'));
+        const icon = createEl('i', 'ti ti-arrow-up-left');
+        icon.setAttribute('aria-hidden', 'true');
+        action.appendChild(icon);
+
+        card.append(order, textWrap, action);
+        resultsBody.appendChild(card);
+      });
+
+      const filterLabel = currentFilter === 'all'
+        ? 'כל סוגי המקורות'
+        : filterRow.querySelector(`[data-filter="${currentFilter}"]`)?.textContent || '';
+
+      resultsMeta.textContent = `נמצאו ${filtered.length} מקורות רלוונטיים · סינון פעיל: ${filterLabel}`;
+      resultsWrap.style.display = 'grid';
+      emptyState.style.display = 'none';
+      updateHistory();
+    }
+
+    function runSearch(term = input.value.trim()) {
+      currentTerm = term.trim();
+
+      if (!currentTerm) {
+        resultsWrap.style.display = 'none';
+        emptyState.style.display = 'block';
+        resultsBody.innerHTML = '';
+        resultsMeta.textContent = '';
+        termLabel.textContent = '';
+        updateHistory();
+        input.focus();
+        return;
+      }
+
+      input.value = currentTerm;
+      renderResults();
+    }
+
+    function copySearchLink() {
+      if (!currentTerm) return;
+      navigator.clipboard.writeText(window.location.href)
+        .then(() => {
+          const original = copyLinkBtn.textContent;
+          copyLinkBtn.textContent = 'הקישור הועתק';
+          setTimeout(() => {
+            copyLinkBtn.textContent = original;
+          }, 1500);
+        })
+        .catch(() => {
+          copyLinkBtn.textContent = 'לא ניתן להעתיק כעת';
+          setTimeout(() => {
+            copyLinkBtn.textContent = 'העתקת קישור לחיפוש';
+          }, 1500);
+        });
+    }
+
+    function restoreFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('q');
+      const filter = params.get('filter');
+
+      if (filter && filterRow.querySelector(`[data-filter="${filter}"]`)) {
+        setFilter(filter);
+      }
+
+      if (q) {
+        input.value = q;
+        runSearch(q);
+      }
+    }
+
+    searchForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      runSearch();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      currentTerm = '';
+      runSearch('');
+    });
+
+    copyLinkBtn.addEventListener('click', copySearchLink);
+
+    filterRow.addEventListener('click', (event) => {
+      const button = event.target.closest('.chip');
+      if (!button) return;
+      setFilter(button.dataset.filter);
+    });
+
+    document.querySelectorAll('.quick-btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        input.value = button.dataset.term || '';
+        runSearch();
+      });
+    });
+
+    renderMunicipalLibraries();
+    restoreFromUrl();
+  </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
